@@ -30,7 +30,7 @@ Generate each one with `openssl rand -hex 32`.
 
 ## Email
 
-SPHERE sends email through [Brevo](https://www.brevo.com): account verification, password resets and notifications. In this configuration, sign-up needs it.
+SPHERE sends email through [Brevo](https://www.brevo.com): account verification, password resets and notifications. Email is optional since 2.19.2. Set both `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` to require verification, even if delivery fails. Otherwise users can sign in immediately with unverified addresses. Anyone can claim an address, so configure Brevo for Internet-facing instances.
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -40,12 +40,16 @@ SPHERE sends email through [Brevo](https://www.brevo.com): account verification,
 
 ## Google sign-in
 
-Optional. Create an OAuth client in Google Cloud with `<SPHERE_URL>/api/v1/users/auth/sso/google/callback` as an authorized redirect URI.
+The button appears only when both values below are set. Create an OAuth client in Google Cloud with `<SPHERE_URL>/api/v1/users/auth/sso/google/callback` as an authorized redirect URI.
 
 | Variable | Description |
 | --- | --- |
 | `GOOGLE_CLIENT_ID` | OAuth client ID. |
 | `GOOGLE_CLIENT_SECRET` | OAuth client secret. |
+
+## UVUS sign-in
+
+Register `<SPHERE_URL>/api/v1/users/auth/sso/us/callback` with the Universidad de Sevilla and set `SSO_US_ENABLED=true` to show the UVUS button. It defaults to `false`. The built-in CAS address alone does not enable the button.
 
 ## AI assistants
 
@@ -55,7 +59,7 @@ Optional. See [Enable the AI assistants](./03-ai-assistants.mdx).
 | --- | --- | --- |
 | `OPENAI_API_KEY` | | ORBIT's chat, HARVEY and A-MINT. Without it they are off. |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | ORBIT's chat, HARVEY and A-MINT: any OpenAI-compatible API. |
-| `OPENAI_MODEL` | `gpt-5-nano` | ORBIT's chat and HARVEY. |
+| `OPENAI_MODEL` | `gpt-6-luna` | ORBIT's chat and HARVEY. |
 | `AMINT_LLM_MODEL` | `gpt-5.2` | A-MINT, to extract pricings. |
 | `AMINT_LLM_BETTER_MODEL` | `gpt-5.2` | A-MINT, for its higher-quality steps. |
 

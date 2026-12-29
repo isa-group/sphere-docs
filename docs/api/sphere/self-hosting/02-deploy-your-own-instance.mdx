@@ -37,7 +37,6 @@ HARVEY and the services it uses join with the `ai` profile, described in [AI ass
 - A Linux server with [Docker](https://docs.docker.com/engine/install/) and Docker Compose 2.30 or later. The SPHERE images run on `amd64` and `arm64`; the AI services only on `amd64`.
 - A domain name that points to the server, such as `sphere.example.com`.
 - An HTTPS certificate for it, usually from a reverse proxy you already run or from [Caddy](https://caddyserver.com), which obtains one by itself. See [Serve it over HTTPS](#4-serve-it-over-https).
-- A [Brevo](https://www.brevo.com) account to send email. New accounts confirm their address by email, so sign-up needs it. You can start without it and verify accounts by hand, as shown in [Create the first account](#5-create-the-first-account).
 
 ## 1. Get the files
 
@@ -70,8 +69,9 @@ Use letters and digits only for the two MongoDB passwords: they go into a connec
 
 Then set the optional parts you need:
 
-- **Email**: `BREVO_API_KEY` and `BREVO_SENDER_EMAIL`, a sender address verified in Brevo.
-- **Google sign-in**: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, from a Google Cloud OAuth client whose authorized redirect URI is `<SPHERE_URL>/api/v1/users/auth/sso/google/callback`.
+- **Optional email verification**: `BREVO_API_KEY` and `BREVO_SENDER_EMAIL`, a sender address verified in Brevo.
+- **UVUS** appears only with `SSO_US_ENABLED=true`. Register `<SPHERE_URL>/api/v1/users/auth/sso/us/callback` with the Universidad de Sevilla first.
+- **Google sign-in** appears only with both credentials: `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, from a Google Cloud OAuth client whose authorized redirect URI is `<SPHERE_URL>/api/v1/users/auth/sso/google/callback`.
 - **Version**: the kit runs the SPHERE release it comes with, so it only changes when you update it. `SPHERE_VERSION` picks another release, such as `2.14.0`; the releases are listed on [GitHub](https://github.com/SCORELabUS/SPHERE/releases).
 
 Every variable is described in the [configuration reference](./04-configuration-reference.mdx).
@@ -109,13 +109,9 @@ Caddy obtains and renews the certificate by itself. Behind any other proxy, forw
 
 Open your `SPHERE_URL` and select **Register**. With email configured, confirm the address from the email you receive, then sign in.
 
-Without email, the account is created but cannot sign in until its address is verified. Verify it from MongoDB, replacing `alice` with the username:
+Since **2.19.2**, you can sign in immediately without email, including with an existing pending account. No database change is needed. The address stays unverified and anyone can register with someone else's address. Google sign-in will not automatically link to an unverified account.
 
-```bash
-docker compose exec mongodb sh -c 'mongosh --quiet -u root -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin sphere --eval "db.users.updateOne({ username: \"alice\" }, { \$set: { emailVerified: true } })"'
-```
-
-The same command with `role: "ADMIN"` added to the `$set` makes the account a platform administrator, who can see and manage every organization and pricing. Give that role only to the people who operate the instance.
+For an Internet-facing instance, configure both Brevo settings before opening registration. Verification then applies to all pending accounts, even if an email fails to arrive.
 
 ## Update
 
@@ -156,7 +152,7 @@ Redis holds only data SPHERE rebuilds, so it needs no backup.
 
 | Symptom | Cause and fix |
 | --- | --- |
-| Sign-up says the verification email could not be sent | Email is not configured. Set `BREVO_API_KEY` and `BREVO_SENDER_EMAIL`, or verify the account by hand as in [step 5](#5-create-the-first-account). |
+| Sign-up says the verification email could not be sent | Check the Brevo key and verified sender, then request another link. Sign-in still requires verification. |
 | The site does not load and the API log shows `Authentication failed` | The MongoDB passwords in `.env` changed after the database was created. Restore the original values. |
 | Links in emails or permanent links point to the wrong address | `SPHERE_URL` is wrong. Fix it and run `docker compose up -d`. |
 | `/harvey-api` answers 502 | The AI services are not running. Start them with `docker compose --profile ai up -d`. |
