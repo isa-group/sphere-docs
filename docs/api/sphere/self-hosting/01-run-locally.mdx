@@ -55,13 +55,7 @@ The `demo-org` organization holds 32 SaaS pricings with 164 versions from the SP
 | --- | --- |
 | HARVEY, ORBIT's chat and A-MINT | Off. Add them with an OpenAI key or your own model: see [AI assistants](./03-ai-assistants.mdx). |
 | Google and University of Seville sign-in | Off: they need credentials registered for a real address. |
-| Emails | Not sent. Links that would be emailed are printed in the API log. |
-
-To read a link that would have been emailed, such as the verification of a new account:
-
-```bash
-docker compose logs server | grep "Email verification"
-```
+| Emails | Off. Since 2.19.2, new accounts can sign in immediately. Their email addresses remain unverified. |
 
 ## Stop or reset it
 
