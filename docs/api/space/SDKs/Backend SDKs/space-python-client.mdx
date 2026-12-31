@@ -1,9 +1,23 @@
 ---
-title: "Python 1.1.0"
+title: "Python 1.2.0"
 custom_edit_url: null
 ---
 
 # Space Python Client
+
+## Release 1.2.0
+
+SPACE 1.12 requires authentication on `/pricings` and `/contracts`. Both handshakes send the configured key.
+An organization key of any scope selects its organization. For a user key set `organization_id` to an accessible organization.
+
+New versions, including imports from SPHERE, emit `pricing_created` before activation.
+Listen for `pricing_activated` alone to refresh once. The SDK supports the deprecated
+`pricing_actived` spelling and delivers one notification for the two messages sharing an `eventId`.
+See [the event table](../../ad-hoc-integration/websockets.mdx#events).
+
+```python
+client.on("pricing_activated", lambda details: print(details["serviceName"], details["pricingVersion"]))
+```
 
 ## Release 1.1.0
 
@@ -462,7 +476,7 @@ Supported event names:
 - `synchronized`
 - `pricing_created`
 - `pricing_archived`
-- `pricing_actived`
+- `pricing_activated`
 - `service_disabled`
 - `contract_created`, `contract_novated`, `contract_deleted`, `contract_renewed`
 - `resync` (each time a namespace connects; see [Delivery guarantees](#delivery-guarantees))

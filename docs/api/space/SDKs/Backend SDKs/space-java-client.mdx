@@ -1,9 +1,23 @@
 ---
-title: "Java 0.5.0"
+title: "Java 0.6.0"
 custom_edit_url: null
 ---
 
 # Space Java Client
+
+## Release 0.6.0
+
+SPACE 1.12 requires authentication on `/pricings` and `/contracts`. Both handshakes send the configured key.
+An organization key of any scope selects its organization. For a user key set `organizationId` to an accessible organization.
+
+New versions, including imports from SPHERE, emit `pricing_created` before activation.
+Listen for `pricing_activated` alone to refresh once. The SDK supports the deprecated
+`pricing_actived` spelling and delivers one notification for the two messages sharing an `eventId`.
+See [the event table](../../ad-hoc-integration/websockets.mdx#events).
+
+```java
+client.on("pricing_activated", details -> System.out.println(details));
+```
 
 ## Release 0.5.0
 
@@ -58,7 +72,7 @@ Add the following dependency to your `pom.xml`:
 <dependency>
     <groupId>io.github.isa-group</groupId>
     <artifactId>space-java-client</artifactId>
-    <version>0.5.0</version>
+    <version>0.6.0</version>
 </dependency>
 ```
 
@@ -379,7 +393,7 @@ client.on("pricing_archived", data -> {
     System.out.println("Pricing archived: " + data);
 });
 
-client.on("pricing_actived", data -> {
+client.on("pricing_activated", data -> {
     System.out.println("Pricing activated: " + data);
 });
 
@@ -778,7 +792,7 @@ Available WebSocket events:
 - `synchronized`: Connected to WebSocket
 - `pricing_created`: New pricing created
 - `pricing_archived`: Pricing archived
-- `pricing_actived`: Pricing activated
+- `pricing_activated`: Pricing activated
 - `service_disabled`: Service disabled
 - `contract_created`, `contract_novated`, `contract_deleted`, `contract_renewed`: A contract of the
   API key's organisation changed (callback receives `ContractEventDetails`)

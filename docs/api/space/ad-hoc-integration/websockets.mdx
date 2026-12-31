@@ -47,226 +47,95 @@ library:
 
 ## Socket.IO Client Configuration
 
-SPACE Socket.IO server is configured to do the handshake connection with a Socket.IO client 
-in `events` path (not related to the REST API endpoints, it is used solely for the handshake process).
-By default the SPACE Socket.IO server will listen on port `5403`.
+Use the WebSocket transport and Socket.IO path `/events`. SPACE 1.12 authenticates both
+`/pricings` and `/contracts` and delivers only the selected organization's events.
 
-The SPACE Socket.IO server provides only the ``/pricings`` namespace. Within this namespace,
-message events are emitted with different payloads depending on the API operation performed on the server.
-
-Below are several examples showing how to connect to the server using a Socket.IO client in various programming languages:
+- An organization key of any scope selects its own organization. Supply `auth.apiKey` or the `x-api-key` header.
+- With a user key, also supply `auth.organizationId` for an organization you own or belong to. Platform administrators can select any organization.
+- Missing or invalid credentials cause `connect_error`. SPACE rechecks access before delivery, including across Redis replicas. Removing the key or losing membership disconnects the socket.
+- Use TLS in production and keep privileged keys on the backend. Re-read current state after reconnecting because SPACE does not replay events.
 
 <Tabs groupId="language">
-  <TabItem value="js" label="Javascript">
+<TabItem value="js" label="Node.js">
 
-  ```js
-  import { io } from "socket.io-client";
+```js
+import { io } from "socket.io-client";
 
-  const socket = io("ws://localhost:5403/pricings", {
-    path: "/events",
-    transports: [ "websocket" ]
-  })
+const auth = { apiKey: process.env.SPACE_API_KEY };
+if (process.env.SPACE_ORGANIZATION_ID) auth.organizationId = process.env.SPACE_ORGANIZATION_ID;
 
-  socket.on("message", (args) => console.log(args))
-  // { code: 'PRICING_ARCHIVED', details: { serviceName: 'Zoom', pricingVersion: '2024' }}
-  ```  
+const socket = io("http://localhost:5403/pricings", {
+  path: "/events",
+  transports: ["websocket"],
+  auth
+});
+socket.on("connect_error", error => console.error(error.message));
+socket.on("message", ({ code, eventId, details }) => {
+  if (code === "PRICING_ACTIVATED") console.log(eventId, details);
+});
+```
 
+</TabItem>
+<TabItem value="java" label="Java">
 
+```java
+IO.Options options = new IO.Options();
+options.path = "/events";
+options.transports = new String[] { "websocket" };
+options.auth = new java.util.HashMap<>();
+options.auth.put("apiKey", System.getenv("SPACE_API_KEY"));
+String organization = System.getenv("SPACE_ORGANIZATION_ID");
+if (organization != null) options.auth.put("organizationId", organization);
 
-  </TabItem>
-  <TabItem value="java" label="Java">
+Socket socket = IO.socket(URI.create("http://localhost:5403/pricings"), options);
+socket.on("message", args -> {
+    org.json.JSONObject event = (org.json.JSONObject) args[0];
+    if ("PRICING_ACTIVATED".equals(event.optString("code"))) {
+        System.out.println(event.getJSONObject("details"));
+    }
+});
+socket.connect();
+```
 
-
-  ```java
-  URI uri = URI.create("http://localhost:5403/pricings");
-
-  IO.Options options = IO.Options.builder()
-    .setPath("/events/")
-    .setTransports(new String[] { WebSocket.NAME })
-    .build();
-
-  Socket socket = IO.socket(uri, options);
-  socket.connect();
-  socket.on("message", objects -> Arrays.stream(objects).forEach(System.out::println));
-  ```
-
-  </TabItem>
+</TabItem>
 </Tabs>
-
-:::info Code explanation
-
-  Then create a socket that binds to `/pricings` namespace, you will have to provide an url providing the 
-  the host or ip a port of SPACE and the namespace to connect in this case to `http://localhost:5403/pricings`.
-
-  After configuring a socket you can attach a listener to listen to events emmited in `/pricings` namespace.
-  Only `message` events are emmitted but depending on the API operation every payload is different.  
-
-Configure your Socket.IO client to use the /events path and restrict it to use only the WebSocket transport.
-
-Next, create a socket that connects to the ``/pricings`` namespace. To do this, specify the SPACE
-server's host (or IP address) and port, along with the namespace URL (i.e, http://localhost:5403/pricings).
-
-Once the socket is configured, attach a listener to handle events emitted within the ``/pricings`` namespace.
-Only ``message`` events are emitted, but their payloads vary depending on the API operation that triggered them.
-:::
 
 ## Events
 
-Events are emitted within the ``/pricings ``namespace. By attaching a listener to handle ``message`` events
-in this namespace, you can receive various SPACE events such as:
+Both namespaces send `message` with `code`, `eventId`, `occurredAt` and `details`.
+Pricing details identify the service and, except for disabling, the version.
+Contract details contain `userId`, `organizationId`, `contractVersion` and `services`.
 
-- PRICING_CREATED
-- PRICING_ARCHIVED
-- PRICING_ACTIVED
-- SERVICE_DISABLED
+| Namespace | Event | Trigger |
+| --- | --- | --- |
+| `/pricings` | `PRICING_CREATED` | SPACE adds a version it did not have, by file, URL, initial SPHERE link or synchronization. |
+| `/pricings` | `PRICING_ACTIVATED` | A version becomes active, including after restoration or service reactivation. |
+| `/pricings` | `PRICING_ACTIVED` | Deprecated alias sent immediately after `PRICING_ACTIVATED`, with identical ID, time and details. |
+| `/pricings` | `PRICING_ARCHIVED` | A version is archived. |
+| `/pricings` | `SERVICE_DISABLED` | A service is disabled. |
+| `/contracts` | `CONTRACT_CREATED` | A contract is created. |
+| `/contracts` | `CONTRACT_NOVATED` | A subscription, billing period or contact changes. A contact edit can leave the version hash unchanged. |
+| `/contracts` | `CONTRACT_RENEWED` | The contract renews. |
+| `/contracts` | `CONTRACT_DELETED` | A contract is deleted. |
 
-### PRICING_CREATED
-
-The `PRICING_CREATED` event is triggered when you upload a new service to SPACE or when
-you add a new pricing version to an existing service. The API operations that trigger this event are:
-
-- `POST /services`
-- `POST /services/{serviceName}/pricings`
-
-**JSON Schema**:
-
-- **code** *(string)*: `PRICING_CREATED`
-- **details** *(object)*
-  - **serviceName** *(string)*
-  - **pricingVersion** *(string)*
-
-**Example**
+A new active version produces three wire messages in order. Creation has its own ID.
+The two activation messages share another ID. A retained version becoming active again
+only produces the activation pair. Polling an unchanged SPHERE target produces no pricing event.
+Consumption and usage resets produce no contract event.
 
 ```json
 {
-  "code": "PRICING_CREATED",
-  "details": {
-    "serviceName": "Zoom",
-    "pricingVersion": "2024"
-  }
+  "code": "PRICING_ACTIVATED",
+  "eventId": "019a40c9-4000-7353-b272-0df98a6c3fff",
+  "occurredAt": "2026-10-27T10:00:00.123Z",
+  "details": { "serviceName": "TomatoMeter", "pricingVersion": "1.1.0" }
 }
 ```
 
-When `POST /services` operation is triggered, SPACE sends the previous schema in the WebSocket connection:
-
-```mermaid
-sequenceDiagram
-  Client->>SPACE: HTTP: POST /services
-  SPACE->>Client: WebSocket: {"code":"PRICING_CREATED","details":{"serviceName":"...","pricingVersion":"..."}}
-```
-
-When `POST /services/{serviceName}/pricings` operation is triggered, SPACE
-sends the previous schema in the WebSocket connection:
-
-```mermaid
-sequenceDiagram
-  Client->>SPACE: HTTP: POST /services/{serviceName}/pricings
-  SPACE->>Client: WebSocket: {"code":"PRICING_CREATED","details":{"serviceName":"...","pricingVersion":"..."}}
-```
-
-### PRICING_ARCHIVED
-
-The `PRICING_ARCHIVED` event is triggered when you archive a certain pricing version of a service.
-The API operation that trigger this event is:
-
-- `PUT /services/{serviceName}/pricings/{version}?availability=archived`
-
-**JSON Schema**:
-
-- **code** *(string)*: `PRICING_ARCHIVED`
-- **details** *(object)*
-  - **serviceName** *(string)*
-  - **pricingVersion** *(string)*
-
-**Example**
-
-```json
-{
-  "code": "PRICING_ARCHIVED",
-  "details": {
-    "serviceName": "Zoom",
-    "pricingVersion": "2024"
-  }
-}
-```
-
-
-When `PUT /services/{serviceName}/pricings/{version}?availability=archived` operation is triggered, SPACE
-sends the previous schema in the WebSocket connection:
-
-```mermaid
-sequenceDiagram
-  Client->>SPACE: HTTP: PUT /services/{serviceName}/pricings/{version}?availability=archived
-  SPACE->>Client: WebSocket: {"code":"PRICING_ARCHIVED","details":{"serviceName":"...","pricingVersion":"..."}}
-```
-
-### PRICING_ACTIVED
-
-The `PRICING_ACTIVED` event is triggered when you active a previous archived pricing version of a service.
-The API operation that trigger this event is:
-
-- `PUT /services/{serviceName}/pricings/{version}?availability=active`
-
-**JSON Schema**:
-
-- **code** *(string)*: `PRICING_ACTIVED`
-- **details** *(object)*
-  - **serviceName** *(string)*
-  - **pricingVersion** *(string)*
-
-**Example**
-
-```json
-{
-  "code": "PRICING_ACTIVED",
-  "details": {
-    "serviceName": "Zoom",
-    "pricingVersion": "2024"
-  }
-}
-```
-
-When `PUT /services/{serviceName}/pricings/{version}?availability=active` operation is triggered, SPACE
-sends the previous schema in the WebSocket connection:
-
-```mermaid
-sequenceDiagram
-  Client->>SPACE: HTTP: PUT /services/{serviceName}/pricings/{version}?availability=active
-  SPACE->>Client: WebSocket: {"code":"PRICING_ARCHIVED","details":{"serviceName":"...","pricingVersion":"..."}}
-```
-
-### SERVICE_DISABLED
-
-The `PRICING_ACTIVED` event is triggered when you delete a service.
-The API operation that trigger this event is:
-
-- `DELETE /services/{serviceName}`
-
-**JSON Schema**:
-
-- **code** *(string)*: `SERVICE_DISABLED`
-- **details** *(object)*
-  - **serviceName** *(string)*
-
-**Example**
-
-```json
-{
-  "code":"SERVICE_DISABLED",
-  "details": {
-    "serviceName": "Zoom"
-  }
-}
-```
-
-When `DELETE /services/{serviceName}` operation is triggered, SPACE
-sends the previous schema in the WebSocket connection:
-
-```mermaid
-sequenceDiagram
-  Client->>SPACE: HTTP: DELETE /services/{serviceName}
-  SPACE->>Client: WebSocket: {"code":"SERVICE_DISABLED","details":{"serviceName":"..."}}
-```
+On SPACE 1.12, raw consumers can listen to the canonical code alone. To also support older
+servers, recognize both spellings and deduplicate by `eventId`. The SDKs listed in
+[SDK coverage](../SDKs/sdk-coverage.mdx) do this automatically. Subscribe to
+`pricing_activated` once for a single refresh. Avoid also refreshing on `pricing_created`.
 
 ## Debugging Socket.IO packets
 
@@ -278,7 +147,7 @@ These packets are then transmitted as WebSocket frames, which are ultimately sen
 You can further read more about Socket.IO protocol and packet encoding [here](https://github.com/socketio/socket.io-protocol) and Engine.IO
 [here](https://github.com/socketio/engine.io-protocol).
 
-Hex dump of a WebSocket text frame with a payload:
+Legacy frame example from before SPACE added event IDs and timestamps:
 
 ```txt
 0000   81 6f 34 32 2f 70 72 69 63 69 6e 67 73 2c 5b 22

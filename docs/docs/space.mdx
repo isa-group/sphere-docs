@@ -168,10 +168,8 @@ The lab is designed to work *after* every step is fully set up, so don’t worry
 
 In `server/src/index.ts`, connect to your local SPACE instance:
 
-:::warning API Key reminder
-If you launched SPACE using **Docker**, the **API Key** is generated automatically.  
-Open the **Access Control** tab in the SPACE dashboard, locate the **admin** user, and copy the corresponding **API Key**.  
-Then, paste that value into the `apiKey` field shown in the `connect(...)` example below.
+:::warning Organization credentials
+Use Node SDK 0.5.0 or later. Create an organization key for the local demo with the permissions needed to manage contracts. Set it as `SPACE_API_KEY` on the server. The SDK uses the key for HTTP calls and the `/pricings` handshake.
 :::
 
 ```diff
@@ -183,7 +181,7 @@ const articlesDir = path.join(__dirname, "static", "content", "articles");
 
 + const spaceClient: SpaceClient = connect({
 +   url: "http://localhost:5403",
-+   apiKey: "c52a83122dc0403567dc1d1af2f261da5dce9c49bee7e199b96ce3f4bfc85ac6",
++   apiKey: process.env.SPACE_API_KEY!,
 + });
 
 app.get("/api/health", async (_req: Request, res: Response) => {...});
@@ -229,7 +227,7 @@ To keep this lab focused and avoid unnecessary complexity, **the application doe
 // ...
 const spaceClient: SpaceClient = connect({
   url: "http://localhost:5403",
-  apiKey: "c52a83122dc0403567dc1d1af2f261da5dce9c49bee7e199b96ce3f4bfc85ac6",
+  apiKey: process.env.SPACE_API_KEY!,
 });
 
 + spaceClient.on("synchronized", async () => {
@@ -378,10 +376,8 @@ Learn more about optimistic evaluation and error handling in the [SPACE Evaluati
 
 In the file `src/App.tsx`, replace the `<ShowAdsProvider>` provider with the **`<SpaceProvider>`** from `space-react-client`:
 
-:::warning API Key reminder
-If you launched your SPACE instance using **Docker**, the **API Key** is automatically generated.  
-Open the **Access Control** tab in the SPACE dashboard, find your **admin** user, and copy its **API Key**.  
-Then, paste that value into the `apiKey` field of the `spaceConfig` shown below.
+:::warning Organization credentials
+For this disposable local demo only, use a separate organization key scoped to `EVALUATION`. Never copy an administrator or management key into React. Browser keys are visible to users and can subscribe to organization events. For production, use `allowConnectionWithSpace: false` and forward the required updates and pricing tokens from your backend.
 :::
 
 ```diff
@@ -393,7 +389,7 @@ function App() {
 
 +  const spaceConfig = {
 +    url: "http://localhost:5403",
-+    apiKey: "c52a83122dc0403567dc1d1af2f261da5dce9c49bee7e199b96ce3f4bfc85ac6",
++    apiKey: "org_REPLACE_WITH_LOCAL_EVALUATION_KEY",
 +    allowConnectionWithSpace: true
 +  }
 
@@ -838,7 +834,7 @@ return { fetchArticle,
 
 ```
 
-Finally, we’ll add a listener in **MainPage.tsx** that waits for a `pricing_created` event notification from SPACE:
+With SPACE 1.12, use React SDK 0.5.0 or later and a connected provider with an organization key. The SDK handles the deprecated activation alias automatically. Finally, we’ll add a listener in **MainPage.tsx** that waits for a `pricing_activated` event notification from SPACE:
 
 ```diff
 //...
@@ -848,12 +844,14 @@ export default function MainPage() {
 +  const { updateContractToLatestPricingVersion } = useApi();
 +  
 +  useEffect(() => {
-+    spaceClient.on("pricing_created", (payload) => {
++    const onActivation = (payload: any) => {
 +      console.log("Pricing plan changed, updating contract to latest pricing version");
 +      updateContractToLatestPricingVersion(payload).then(() => {
 +        window.location.reload();
 +      });
-+    });
++    };
++    spaceClient.on("pricing_activated", onActivation);
++    return () => spaceClient.off("pricing_activated", onActivation);
 +  }, [spaceClient])
 
   return (...);

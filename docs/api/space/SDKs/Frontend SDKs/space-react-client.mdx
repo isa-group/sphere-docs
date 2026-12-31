@@ -1,9 +1,30 @@
 ---
-title: "React 0.4.0"
+title: "React 0.5.0"
 custom_edit_url: null
 ---
 
 # 🚀 SPACE Client SDK for React
+
+## Release 0.5.0
+
+SPACE 1.12 requires authentication on `/pricings` and `/contracts`. Both handshakes send the configured key.
+An organization key of any scope selects its organization. For a user key set `organizationId` to an accessible organization.
+With `allowConnectionWithSpace: false` no SPACE connection opens. Keep privileged credentials on the backend.
+
+New versions, including imports from SPHERE, emit `pricing_created` before activation.
+Listen for `pricing_activated` alone to refresh once. The SDK supports the deprecated
+`pricing_actived` spelling and delivers one notification for the two messages sharing an `eventId`.
+See [the event table](../../ad-hoc-integration/websockets.mdx#events).
+
+```tsx
+// Inside a component using a connected SpaceProvider
+const client = useSpaceClient();
+useEffect(() => {
+  const onActivation = (details: { serviceName: string }) => console.log(details.serviceName);
+  client.on('pricing_activated', onActivation);
+  return () => client.off('pricing_activated', onActivation);
+}, [client]);
+```
 
 ## Release 0.4.0
 
@@ -50,11 +71,11 @@ With this SDK you can:
 Install with your package manager of choice:
 
 ```bash
-npm install space-react-client@^0.4.0
+npm install space-react-client@^0.5.0
 # or
-yarn add space-react-client@^0.4.0
+yarn add space-react-client@^0.5.0
 # or
-pnpm add space-react-client@^0.4.0
+pnpm add space-react-client@^0.5.0
 ```
 
 **Peer dependencies:**
@@ -186,7 +207,7 @@ export function InjectTokenFromServer() {
     - `config: SpaceConfiguration`
       - `url: string` — SPACE instance URL
       - `apiKey: string` — Authentication key emitted by SPACE
-      - `organizationId?: string` — Only for member user keys (`usr_...`): sent with the contract events handshake
+      - `organizationId?: string` — Only for member user keys (`usr_...`): sent with both event handshakes
       - `allowConnectionWithSpace: boolean` — If `false`, event listeners take no effect (default: `true`)
     - `children: React.ReactNode`
 
@@ -254,10 +275,10 @@ export function InjectTokenFromServer() {
 
 - **`synchronized`** — Client is connected and synced with SPACE.
 - **`pricing_created`** — A new pricing was added.
-- **`pricing_activated`** — A pricing moved from archived → active.
+- **`pricing_activated`** — A version became active.
 - **`pricing_archived`** — A pricing moved from active → archived.
 - **`service_disabled`** — A service was disabled.
-- **`contract_created`**, **`contract_novated`**, **`contract_deleted`**, **`contract_renewed`** — A contract of the API key's organisation was created, changed subscription, was deleted or renewed.
+- **`contract_created`**, **`contract_novated`**, **`contract_deleted`**, **`contract_renewed`** — A contract of the API key's organisation was created, changed subscription, billing period or contact, was deleted or renewed.
 - **`resync`** — A namespace (`pricings` or `contracts`) connected or reconnected; see [Delivery guarantees](#event-ids-and-delivery-guarantees).
 - **`error`** — Connection or processing error (including a rejected API key on the contract events namespace).
 
