@@ -18,12 +18,14 @@ description: Upgrade event consumers before switching from SPACE 1.11 to 2.0. Ve
 
 Deploy these client versions while SPACE 1.11 is still running. Update the applications that bundle them, including long-running workers and cached browser builds.
 
-| SDK | First compatible release | Organization option for user keys |
+| SDK | Recommended minimum | Organization option for user keys |
 | --- | --- | --- |
 | [Node.js](./SDKs/Backend%20SDKs/space-node-client.mdx) | 0.5.0 | `organizationId` |
 | [Python](./SDKs/Backend%20SDKs/space-python-client.mdx) | 1.2.0 | `organization_id` |
 | [Java](./SDKs/Backend%20SDKs/space-java-client.mdx) | 0.6.0 | `setOrganizationId(...)` |
-| [React](./SDKs/Frontend%20SDKs/space-react-client.mdx) | 0.5.0 | `organizationId` |
+| [React](./SDKs/Frontend%20SDKs/space-react-client.mdx) | 0.5.1 | `organizationId` |
+
+React 0.5.0 authenticates the socket but can lose live updates when StrictMode replays effects. Keep StrictMode enabled and use 0.5.1 or later.
 
 With an organization key, any scope can subscribe to that organization's events. With a user key, specify an organization the user can access. Both namespaces use the configured credentials. Keep privileged keys on the backend. Anyone with a browser key can read the events that key permits.
 
