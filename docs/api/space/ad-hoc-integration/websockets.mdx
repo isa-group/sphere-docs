@@ -17,6 +17,8 @@ For an application to receive events from the SPACE Socket.IO server, the develo
 their application a library compatible with the Socket.IO protocol. You can see a list of client-side
 libraries compatible with Socket.IO at the following [link](https://socket.io/docs/v4/#client-implementations).
 
+Upgrading from SPACE 1.x? Follow [Migrating to SPACE 2.0](../migrating-to-space-2.mdx) before switching the server.
+
 ## Socket.IO Client Installation
 
 If you want to connect to SPACE Socket.IO server you will have to install a Socket.IO client 
@@ -47,7 +49,7 @@ library:
 
 ## Socket.IO Client Configuration
 
-Use the WebSocket transport and Socket.IO path `/events`. SPACE 1.12 authenticates both
+Use the WebSocket transport and Socket.IO path `/events`. SPACE 2.0 authenticates both
 `/pricings` and `/contracts` and delivers only the selected organization's events.
 
 - An organization key of any scope selects its own organization. Supply `auth.apiKey` or the `x-api-key` header.
@@ -132,7 +134,7 @@ Consumption and usage resets produce no contract event.
 }
 ```
 
-On SPACE 1.12, raw consumers can listen to the canonical code alone. To also support older
+On SPACE 2.0, raw consumers can listen to the canonical code alone. To also support older
 servers, recognize both spellings and deduplicate by `eventId`. The SDKs listed in
 [SDK coverage](../SDKs/sdk-coverage.mdx) do this automatically. Subscribe to
 `pricing_activated` once for a single refresh. Avoid also refreshing on `pricing_created`.

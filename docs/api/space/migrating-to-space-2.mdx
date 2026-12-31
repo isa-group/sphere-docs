@@ -1,0 +1,108 @@
+---
+title: Migrating to SPACE 2.0
+sidebar_position: 1.5
+description: Upgrade event consumers before switching from SPACE 1.11 to 2.0. Verify organization isolation and handle pricing activations once.
+---
+
+**Upgrade event consumers before the server.** In SPACE 1.11, anyone connected to `/pricings` could see service names and versions from every organization. SPACE 2.0 rejects anonymous connections and scopes delivery to one organization. An application can still make successful HTTP requests while missing every pricing update.
+
+| How you use SPACE | What to change |
+| --- | --- |
+| REST only | Existing business endpoints keep their authentication. Check the diagnostic endpoint below if you use it. |
+| Official SDK with a live connection | Upgrade the SDK and check the configured key and organization. |
+| Custom Socket.IO client | Authenticate each namespace and handle the activation alias. |
+| React with `allowConnectionWithSpace: false` | Keep the browser disconnected. Upgrade the backend that forwards tokens or changes. |
+| One listener for multiple organizations | Open an authorized subscription for each organization. Keep their local state separate. |
+
+## 1. Upgrade the SDKs
+
+Deploy these client versions while SPACE 1.11 is still running. Update the applications that bundle them, including long-running workers and cached browser builds.
+
+| SDK | First compatible release | Organization option for user keys |
+| --- | --- | --- |
+| [Node.js](./SDKs/Backend%20SDKs/space-node-client.mdx) | 0.5.0 | `organizationId` |
+| [Python](./SDKs/Backend%20SDKs/space-python-client.mdx) | 1.2.0 | `organization_id` |
+| [Java](./SDKs/Backend%20SDKs/space-java-client.mdx) | 0.6.0 | `setOrganizationId(...)` |
+| [React](./SDKs/Frontend%20SDKs/space-react-client.mdx) | 0.5.0 | `organizationId` |
+
+With an organization key, any scope can subscribe to that organization's events. With a user key, specify an organization the user can access. Both namespaces use the configured credentials. Keep privileged keys on the backend. Anyone with a browser key can read the events that key permits.
+
+## 2. Authenticate custom clients
+
+Keep the Socket.IO path `/events`, the WebSocket transport and the `message` listener. Replace an anonymous subscription such as `io(url + "/pricings", options)` with an authenticated connection. This Node.js example also works for `/contracts` by changing the namespace.
+
+```js
+import { io } from "socket.io-client";
+
+const { SPACE_URL, SPACE_API_KEY, SPACE_ORGANIZATION_ID } = process.env;
+if (!SPACE_URL || !SPACE_API_KEY) throw new Error("Missing SPACE URL or key");
+
+const auth = { apiKey: SPACE_API_KEY };
+if (SPACE_API_KEY.startsWith("usr_")) {
+  if (!SPACE_ORGANIZATION_ID) throw new Error("A user key needs an organization");
+  auth.organizationId = SPACE_ORGANIZATION_ID;
+}
+
+const socket = io(new URL("/pricings", SPACE_URL).href, {
+  path: "/events",
+  transports: ["websocket"],
+  auth
+});
+socket.on("connect", () => console.info("Pricing subscription ready"));
+socket.on("connect_error", error => console.error(error.message));
+socket.on("disconnect", reason => console.warn("Pricing subscription closed", reason));
+socket.on("message", ({ code, eventId, details }) => {
+  if (code === "PRICING_ACTIVATED") console.info(eventId, details.serviceName);
+});
+```
+
+The example assumes SPACE is served at the origin root. Use HTTPS in production. Check the namespace's `connect` event and a real delivery. A healthy REST API or an open transport alone cannot confirm the subscription.
+
+## 3. Refresh once per activation
+
+A new version from a file, URL or SPHERE now produces these wire messages in order.
+
+| Order | Code | Example ID | Meaning |
+| --- | --- | --- | --- |
+| 1 | `PRICING_CREATED` | A | SPACE incorporated a version it did not have. |
+| 2 | `PRICING_ACTIVATED` | B | The version became active. |
+| 3 | `PRICING_ACTIVED` | B | Deprecated spelling of the same activation. |
+
+Restoring a retained version emits only the activation pair. Polling SPHERE without a target change emits no pricing event. Creation and activation have distinct IDs, so deduplicating by ID alone still produces two refreshes if both trigger the same work.
+
+**During the rollout**, keep the 1.11 creation handler for manual additions. SPACE 1.11 can emit creation alone. Switch to the following single SDK listener after all servers run 2.0. If clients must handle both versions concurrently, make the refresh idempotent and coalesce pending reads per organization and service.
+
+```js
+client.on("pricing_activated", ({ serviceName, pricingVersion }) => {
+  console.info("Refresh pricing", serviceName, pricingVersion);
+});
+```
+
+The updated SDKs recognize both spellings and deliver one activation per ID. Raw clients on 2.0 can ignore the deprecated spelling. Raw clients supporting older servers should accept both spellings and remember recently handled activation IDs in a bounded cache. Never use the service and version alone as a permanent deduplication key. The same version can become active again.
+
+Contact edits now emit `CONTRACT_NOVATED` even when `contractVersion` stays unchanged. Re-read contact data if your application displays it. Renewals still emit `CONTRACT_RENEWED`. Consumption and usage resets do not emit novations. See the [complete event table](./ad-hoc-integration/websockets.mdx#events).
+
+## 4. Switch the server and verify delivery
+
+Drain 1.x connections before exposing 2.0. If old and new replicas must coexist during preparation, isolate their Socket.IO Redis channels with different `REDIS_SOCKET_KEY` values. All 2.0 replicas serving the same instance must share a channel. A 1.x replica can still broadcast across organizations.
+
+Run these checks with two disposable organizations, A and B, before moving production traffic.
+
+1. Connect without a key and then with an invalid key. Both attempts must raise `connect_error`.
+2. Subscribe with each organization's key. Add a version in A. Only A should see the three wire messages above, with one SDK activation callback. Repeat in B.
+3. Import a new version through SPHERE. Verify creation precedes activation. Synchronize again without a change and check that no additional refresh runs.
+4. Remove a test key or membership. The affected socket should disconnect and receive nothing further. On a replicated deployment, repeat with the writer and listener on different replicas.
+5. Reconnect with a valid key and fetch current state. SPACE does not replay missed events.
+
+For a transport-only check, `POST /api/v1/events/test-event` sends a synthetic `PRICING_ARCHIVED` to one organization. Use an organization key with scope `ALL`, or an ADMIN user key with the `organizationId` query parameter. This endpoint is disabled by default in production. It does not test the activation sequence.
+
+## If updates stop
+
+| Symptom | Check |
+| --- | --- |
+| HTTP works but no pricing events arrive | Inspect `connect_error` on `/pricings`. Check the SDK version, key, organization membership and WebSocket proxy path. |
+| The socket disconnects after a key change | Replace the credential, explicitly reconnect and re-read state. |
+| One change causes two refreshes | Check for listeners on both creation and activation or both wire spellings. |
+| Only some replicas deliver events | Verify that the 2.0 replicas use the same Redis instance and Socket.IO channel. |
+
+If you pause the migration, keep the upgraded SDKs. Returning to 1.11 restores public pricing broadcasts. Isolate the old event endpoint before reconnecting clients and restore the 1.11 creation handler if needed.
