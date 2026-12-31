@@ -1,0 +1,48 @@
+---
+title: "Give applications access to SPACE"
+sidebar_label: "API keys"
+sidebar_position: 9
+---
+
+Alice separates the component that records meetings from the component that manages subscriptions. Each has its own organization key. If one credential needs replacing, the other component can keep running.
+
+## Choose the narrowest suitable scope
+
+| Scope | Example | Boundary |
+| --- | --- | --- |
+| Evaluation | Check cloud storage and report the size of a recording | Cannot create a contract. A successful evaluation can consume quota. |
+| Management | Register services, create contracts and change subscriptions | Includes evaluation. Cannot delete an individual contract. |
+| All | Perform an authorized contract deletion | Reserve for operations that require full organization access. |
+
+## Create and verify a key
+
+1. Confirm that the selected organization owns the service. Open **API keys → Create API key**.
+2. Choose the scope and confirm **Create API key**. A manager can issue Evaluation and Management keys. Full access requires an owner or administrator.
+3. Use **Copy API key** on the new row and save it directly in the component's secret store. Record the owner, scope and displayed suffix in your credential inventory.
+4. Test a read before allowing writes. With `SPACE_API` set to the API base including `/api/v1` and `SPACE_KEY` set to the secret, request the organization's services.
+
+```bash
+curl --fail-with-body -sS "$SPACE_API/services" -H "x-api-key: $SPACE_KEY"
+```
+
+Confirm that the expected service appears. A key for a different organization may authenticate successfully and return a different service list.
+
+## Select the correct credential
+
+- **Organization key** (`org_`). Use direct routes such as `/api/v1/contracts`. The key selects the organization.
+- **User key** (`usr_`). Use the organization-scoped routes for that person's work, such as `/api/v1/organizations/{organizationId}/contracts`. Check membership and role.
+- **SPHERE key**. Use this when linking restricted pricing versions. It grants SPACE access to SPHERE, not an application access to SPACE.
+
+:::warning Browser applications
+All organization key scopes can subscribe to the organization's pricing and contract events. Even an Evaluation key can expose customer identifiers and record usage. Keep credentials on the backend. For a token-only React client, set `allowConnectionWithSpace: false` and deliver refreshed tokens through your application.
+:::
+
+## Rotate without interrupting the application
+
+Create a replacement with the required scope. Deploy it to the component, reconnect event consumers and verify a read and an authorized operation. Only then select **Delete API key** on the old row and check its suffix in the confirmation.
+
+Revocation stops further access with the old key. It does not recall signed tokens already held by consumers. After reconnecting, re-read the current state because events are not replayed.
+
+For SPACE 2.0, both `/pricings` and `/contracts` require authentication. A user key must also name the organization. Follow [Migrating to SPACE 2.0](../migrating-to-space-2.mdx) before updating a live integration.
+
+**Next** · [Manage accounts and retire resources](./administration.mdx)

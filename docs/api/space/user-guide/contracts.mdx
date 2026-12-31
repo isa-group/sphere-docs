@@ -1,0 +1,84 @@
+---
+title: "Create and inspect customer contracts"
+sidebar_label: "Customer contracts"
+sidebar_position: 4
+---
+
+A contract belongs to a customer in one organization. It can cover several services, each with its own pricing version, plan and add-ons. For this walkthrough all three customers subscribe to CallAboration 1.0.0 before Alice releases 1.1.0.
+
+## Create Dave's contract in the console
+
+1. Open **Contracts → Create contract**. If the button is missing, check your role and the organization selected in the sidebar.
+2. Enter `dave` as **Customer ID** and `Dave` as **Username**. The ID is the stable identifier used in API requests. The username is the display name.
+3. Select the CallAboration service. Verify **Pricing version** is **1.0.0** and choose **BASIC**.
+4. Select **Create contract**. Open Dave's record and confirm the service, version and plan. The form uses the default billing period.
+
+Customer IDs must be unique within the organization. If the form reports a conflict, search the list for the ID before submitting again.
+
+## Add Carol and Erin with the API
+
+The console's creation form covers a service and a plan. To reproduce the add-on quantities in the figures, use the same API an application would call at signup. These requests create real contracts. Run them once in your test organization.
+
+Create a [Management key](./keys.mdx) for that organization. In a terminal set `SPACE_API` to your API base URL including `/api/v1` and supply `SPACE_KEY` through your secret manager. For a default local instance the base URL is `http://localhost:5403/api/v1`.
+
+```bash
+curl --fail-with-body -sS "$SPACE_API/contracts" \
+  -H "x-api-key: $SPACE_KEY" -H "Content-Type: application/json" \
+  --data '{
+    "userContact": {"userId": "carol", "username": "Carol"},
+    "contractedServices": {"callaboration": "1.0.0"},
+    "subscriptionPlans": {"callaboration": "PRO"},
+    "subscriptionAddOns": {"callaboration": {"webinars": 1, "meetingPolls": 1}},
+    "billingPeriod": {"autoRenew": true, "renewalDays": 30}
+  }'
+```
+
+Carol needs `webinars` because `meetingPolls` depends on it. Erin's two extra-seat units each add 100 seats to the 300 included in BUSINESS.
+
+```bash
+curl --fail-with-body -sS "$SPACE_API/contracts" \
+  -H "x-api-key: $SPACE_KEY" -H "Content-Type: application/json" \
+  --data '{
+    "userContact": {"userId": "erin", "username": "Erin"},
+    "contractedServices": {"callaboration": "1.0.0"},
+    "subscriptionPlans": {"callaboration": "BUSINESS"},
+    "subscriptionAddOns": {"callaboration": {"extraSeats": 2}},
+    "billingPeriod": {"autoRenew": true, "renewalDays": 30}
+  }'
+```
+
+Expect **201 Created** for each new contract. The service identifier in these requests is `callaboration`. Keep the case of feature, limit and add-on identifiers exactly as defined in the YAML.
+
+## Record Carol's first 4.8 GB
+
+First open Carol's record and verify that recording storage is unused. The following evaluation **records consumption** when allowed. Skip it if you only want to explore the console or the usage is already present.
+
+```bash
+curl --fail-with-body -sS "$SPACE_API/features/carol/callaboration-cloudStorage" \
+  -H "x-api-key: $SPACE_KEY" -H "Content-Type: application/json" \
+  --data '{"callaboration-recordingsCloudStorage": 4.8}'
+```
+
+Check for `"eval": true`. Reopen Carol's contract and note the billing dates, renewal setting, add-ons and storage. You will check these values again after the rollout.
+
+<figure style={{maxWidth: 840, margin: '1.6rem auto'}}>
+  <a href="/img/space/user-guide/space_contract.png" target="_blank" rel="noopener noreferrer" aria-label="Open full-size image in a new tab. Carol's PRO contract with webinars, meeting polls and 4.8 GB of 5 GB used.">
+    <img src="/img/space/user-guide/space_contract.png" alt="Carol's PRO contract with webinars, meeting polls and 4.8 GB of 5 GB used." loading="lazy" width="1832" height="1556" style={{display: 'block', width: '100%', height: 'auto', border: '1px solid var(--ifm-color-emphasis-300)', borderRadius: '8px'}} />
+  </a>
+  <figcaption style={{fontSize: '0.92rem', lineHeight: 1.55, marginTop: '0.65rem', color: 'var(--ifm-color-emphasis-800)'}}>Carol after the release. Her version changed to 1.1.0 while storage stayed at 96% and renewal remained every 30 days.</figcaption>
+</figure>
+
+## Check the population
+
+Open **Contracts → List**, clear the filters and find the three customers. Switch to **Analysis**. With only the example data you should see one subscription on each plan. Filter by `extraSeats`. One contract matches, but the chart counts **two units** on BUSINESS. Analysis includes matching records across pages.
+
+<figure style={{maxWidth: 840, margin: '1.6rem auto'}}>
+  <a href="/img/space/user-guide/space_contracts.png" target="_blank" rel="noopener noreferrer" aria-label="Open full-size image in a new tab. The list shows Carol on PRO, Dave on BASIC and Erin on BUSINESS.">
+    <img src="/img/space/user-guide/space_contracts.png" alt="The list shows Carol on PRO, Dave on BASIC and Erin on BUSINESS." loading="lazy" width="1832" height="934" style={{display: 'block', width: '100%', height: 'auto', border: '1px solid var(--ifm-color-emphasis-300)', borderRadius: '8px'}} />
+  </a>
+  <figcaption style={{fontSize: '0.92rem', lineHeight: 1.55, marginTop: '0.65rem', color: 'var(--ifm-color-emphasis-800)'}}>The same list after the next step. All three should still show 1.0.0 before you publish the update.</figcaption>
+</figure>
+
+Use **Export** to save a filtered selection when needed. The export contains customer and billing information. Keep it in an approved location and check the scope before sharing.
+
+**Next** · [Roll out a pricing version](./versions.mdx)

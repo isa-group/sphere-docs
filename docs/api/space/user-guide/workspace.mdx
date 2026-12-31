@@ -1,0 +1,67 @@
+---
+title: "Sign in and set up an organization"
+sidebar_label: "Workspace and team"
+sidebar_position: 2
+---
+
+Start by choosing where the three example contracts will live. Every service, customer ID and organization key in this walkthrough belongs to the same SPACE organization.
+
+## Access an instance
+
+If you have a hosted instance, use the address supplied by your administrator. Choose **Continue with SCORETech Identity** when offered. On an instance with local accounts, choose **Create an account**, enter a username and confirm the password. Existing users can choose **Sign in**.
+
+<details>
+<summary>Start a separate local instance with Docker Compose</summary>
+
+Use a fresh checkout and an unused port. Install Git, Docker and Docker Compose, then run the following commands.
+
+```sh
+git clone https://github.com/SCORELabUS/space.git
+cd space
+cp .env.template .env
+```
+
+Edit the new `.env` before first start. Replace the example administrator password, database credentials and signing secrets. If you plan to link a pricing, set `SPHERE_PUBLIC_URL` and `SPHERE_API_URL` for the same SPHERE host. The API must be reachable from the SPACE container. Set `SPHERE_SYNC_ENABLED=true` for background checks.
+
+```sh
+docker compose --env-file .env -f docker/local/docker-compose.yml up -d
+docker compose --env-file .env -f docker/local/docker-compose.yml ps
+```
+
+Open [the local console](http://localhost:5403). Use the configured administrator account for instance management. Create a regular account for Alice. To stop this checkout's services without removing the data volumes, use `docker compose --env-file .env -f docker/local/docker-compose.yml stop`.
+
+</details>
+
+## Select the organization
+
+1. Sign in as Alice. Open the organization selector and check the active organization.
+2. For a dedicated test workspace, choose **Create organization** and enter **CallAboration**. Alternatively, open **Organization settings** on a fresh default organization, edit **Organization name** and choose **Save name**.
+3. Verify the organization name and copy the **Organization ID** if you plan to use a user key. Renaming an organization preserves its identity.
+
+The default organization is tied to its owner. Use a separate organization if you intend to transfer ownership or delete it after testing.
+
+## Give Bob access
+
+Have Bob sign in once or create his local account. In Alice's workspace, open **Members → Add members**, search for Bob, select his account and assign **Evaluator**. Confirm that both names appear under **Team**.
+
+<figure style={{maxWidth: 840, margin: '1.6rem auto'}}>
+  <a href="/img/space/user-guide/space_members.png" target="_blank" rel="noopener noreferrer" aria-label="Open full-size image in a new tab. Alice is the owner and Bob has the Evaluator role in the team list.">
+    <img src="/img/space/user-guide/space_members.png" alt="Alice is the owner and Bob has the Evaluator role in the team list." loading="lazy" width="1832" height="446" style={{display: 'block', width: '100%', height: 'auto', border: '1px solid var(--ifm-color-emphasis-300)', borderRadius: '8px'}} />
+  </a>
+  <figcaption style={{fontSize: '0.92rem', lineHeight: 1.55, marginTop: '0.65rem', color: 'var(--ifm-color-emphasis-800)'}}>Bob can inspect access without taking responsibility for subscription changes.</figcaption>
+</figure>
+
+| Role | Suitable responsibility |
+| --- | --- |
+| Evaluator | Inspect services and contracts and investigate access decisions. |
+| Manager | Register services, manage subscriptions and create limited application keys. |
+| Admin | Administer the organization, including full-scope keys and service disabling. |
+| Owner | Assign responsibility for the organization and transfer ownership where allowed. |
+
+To change Bob's duties, select a different role beside his name. To withdraw access, the owner can choose **Remove member**. This removes the membership and leaves Bob's platform account intact. [Roles and permissions](../space-roles.md) explains the distinction between organization and platform roles.
+
+## Find your way back
+
+Use **Ctrl + K** or **⌘ + K** to find a service, customer or page. Pin frequently used records with the star. In a filtered list, choose **Save view** to return to the same search later. If a record is missing, first check the active organization and clear the filters.
+
+**Next** · [Register CallAboration as a service](./services.mdx)

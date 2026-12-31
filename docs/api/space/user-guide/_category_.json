@@ -2,6 +2,7 @@
   "label": "📖 User guide",
   "position": 8,
   "link": {
-    "type": "generated-index"
+    "type": "doc",
+    "id": "api/space/user-guide/start-here"
   }
 }

@@ -1,0 +1,64 @@
+---
+title: "Roll out a pricing version"
+sidebar_label: "Versions and synchronization"
+sidebar_position: 5
+---
+
+Dave's BASIC meetings currently end after 40 minutes. The [1.1.0 release](/examples/space/CallAboration-1.1.0.yml) sets `maxMeetingDuration` to 60 for BASIC. Alice wants Dave to benefit without changing his plan.
+
+## Decide who receives the release
+
+A linked service has two independent settings. The first selects the target. The second decides whether existing contracts move to it.
+
+| Version selection | Contract scope | What happens to Dave on 1.0.0? |
+| --- | --- | --- |
+| Latest accessible version | All contracts | He moves to 1.1.0 after synchronization and gets 60 minutes. |
+| Latest accessible version | New contracts only | He keeps 40 minutes. New BASIC customers get 60. |
+| Fixed version | All contracts | He moves when Alice explicitly selects and applies 1.1.0. |
+| Fixed version | New contracts only | He keeps 40 minutes even after Alice selects 1.1.0 for signups. |
+
+:::warning Check compatibility before moving existing contracts
+When a subscription is incompatible, SPACE selects the cheapest valid public plan with a numeric price and removes the add-ons for that service. If there is no qualifying fallback, migration stops. Review any plan removals or new add-on restrictions before choosing **All contracts**.
+:::
+
+## Apply 1.1.0 through SPHERE
+
+1. Open **Services → CallAboration**. Under **Update policy**, choose **Edit synchronization** if needed. Check the link, select **Latest accessible version** and **All contracts**, then **Save synchronization**.
+2. In SPHERE, open the existing pricing and choose [New Version](../../sphere/user-guides/08-explore-and-version-pricings.mdx). Publish the 1.1.0 file with the same pricing identity. A separate pricing would have a different permanent link.
+3. Return to the service in SPACE. Choose **Synchronize now** or wait for a scheduled check. Automatic checks require the instance worker to be enabled. The interval controls how often SPACE checks for changes, not a guaranteed delivery time.
+4. Compare the target with the applied version. Open **Pricing versions** and verify that all three contracts have moved. Open Dave's record to confirm BASIC on 1.1.0, then check Carol's storage and billing dates.
+
+<figure style={{maxWidth: 840, margin: '1.6rem auto'}}>
+  <a href="/img/space/user-guide/space_service.png" target="_blank" rel="noopener noreferrer" aria-label="Open full-size image in a new tab. The linked service shows its synchronization policy, the applied version and contract counts by release.">
+    <img src="/img/space/user-guide/space_service.png" alt="The linked service shows its synchronization policy, the applied version and contract counts by release." loading="lazy" width="1832" height="1484" style={{display: 'block', width: '100%', height: 'auto', border: '1px solid var(--ifm-color-emphasis-300)', borderRadius: '8px'}} />
+  </a>
+  <figcaption style={{fontSize: '0.92rem', lineHeight: 1.55, marginTop: '0.65rem', color: 'var(--ifm-color-emphasis-800)'}}>Three contracts use 1.1.0. A later check can report zero updates because the previous check already moved them.</figcaption>
+</figure>
+
+A version can remain visible in SPHERE history after SPACE releases its local copy. SPACE keeps the applied target and versions still needed by contracts. When a release is unavailable, check the source's visibility and credential before attempting to restore it.
+
+## Manage a manual service
+
+1. On the service page choose **Add version**. Upload the 1.1.0 file or supply the direct YAML URL. Check the service name and version before submitting.
+2. In **Version for new contracts**, choose the latest active version automatically or pin an active release. Select **Save version**. Dave remains on 1.0.0.
+3. To move Dave, select his contract and [preview a version change](./changes.mdx) to 1.1.0. Keep BASIC. Repeat for Carol and Erin if you want their records to match the figures.
+
+### Archive, reactivate or disable
+
+:::danger Check existing contracts before archiving
+Archiving a manual version in the console applies a fallback subscription to every contract still using it. The console chooses the first plan on the latest remaining release, or one unit of the first add-on if there is no plan. SPACE initializes usage for that service again. Customers can lose add-ons and recorded usage. To preserve existing terms, change the version for new contracts and leave the older version active. Review and migrate existing contracts separately before archiving.
+:::
+
+| Action | Consequence |
+| --- | --- |
+| Archive a version | Contracts on it move to the most recent remaining active version. Review the fallback before confirming. The last active version cannot be archived. |
+| Activate an archived version | It becomes available again. Customers who moved away do not automatically return. |
+| Disable a service | Its features become unavailable. Contracts, usage and billing dates remain. |
+
+Use the version menu to download a copy of the YAML before retiring it. To reactivate a manual service, choose **Add service** with the same SaaS name. For a linked service choose **Reactivate service**, then check synchronization. Deactivation alone does not cancel customer contracts.
+
+## What applications receive
+
+In SPACE 2.0 a new active version emits `PRICING_CREATED` followed by `PRICING_ACTIVATED`. The deprecated `PRICING_ACTIVED` repeats the activation ID. Updated SDKs deliver one activation. Refresh on activation alone and re-read the customer's own version. [Event delivery and authentication](../ad-hoc-integration/websockets.mdx) explains the two namespaces.
+
+**Next** · [Preview a change and restore a subscription](./changes.mdx)

@@ -1,0 +1,74 @@
+---
+title: "Explain a denial and compare plans"
+sidebar_label: "Playground"
+sidebar_position: 7
+---
+
+Carol can store recordings on PRO, yet her next upload fails. Dave cannot use recording storage at all. Use **Playground** to distinguish a quota problem from a plan restriction without charging either customer.
+
+## Reproduce Carol's request
+
+1. Open **Playground → Simulate** and select **Carol**. Select CallAboration if the contract covers multiple services.
+2. In **Scenario**, choose **Client** to evaluate the rules supplied to the client. With no additional consumption, search for `cloud` and check that cloud storage is available.
+3. Under **Expected consumption**, enter `0.5` for recording storage. Enter the size of the new request, not the total stored so far.
+4. Inspect **Over limit** and compare the projected use with the allowance. Clear the amount to return to the baseline.
+
+<figure style={{maxWidth: 840, margin: '1.6rem auto'}}>
+  <a href="/img/space/user-guide/space_simulate.png" target="_blank" rel="noopener noreferrer" aria-label="Open full-size image in a new tab. Carol's simulated half-gigabyte upload would take recording storage to 5.3 GB, exceeding the limit by 0.3 GB.">
+    <img src="/img/space/user-guide/space_simulate.png" alt="Carol's simulated half-gigabyte upload would take recording storage to 5.3 GB, exceeding the limit by 0.3 GB." loading="lazy" width="1832" height="1586" style={{display: 'block', width: '100%', height: 'auto', border: '1px solid var(--ifm-color-emphasis-300)', borderRadius: '8px'}} />
+  </a>
+  <figcaption style={{fontSize: '0.92rem', lineHeight: 1.55, marginTop: '0.65rem', color: 'var(--ifm-color-emphasis-800)'}}>The plan grants access, but only 0.2 GB remains. The proposed upload needs 0.5 GB.</figcaption>
+</figure>
+
+| Quantity | GB | Meaning |
+| --- | ---: | --- |
+| Limit | 5.0 | Included with PRO |
+| Already used | 4.8 | Recorded on Carol's contract |
+| Requested | 0.5 | Additional recording |
+| Projected | 5.3 | What the total would be if allowed |
+| Excess | 0.3 | Amount over the limit |
+
+Switch to **Server** when investigating a backend decision. SPACE uses the server rule when available and otherwise falls back to the client rule. Check the selected version, rule and expected consumption before comparing results.
+
+<details>
+<summary>Compare the simulation with the real API response</summary>
+
+At 4.8 GB used, the following request returns **HTTP 200** with a negative decision. A real evaluation can record consumption if the request fits. Use the Playground for a read-only investigation.
+
+```http
+POST /api/v1/features/carol/callaboration-cloudStorage
+Content-Type: application/json
+x-api-key: <organization-key>
+
+{"callaboration-recordingsCloudStorage": 0.5}
+```
+
+```json
+{
+  "eval": false,
+  "used": { "callaboration-recordingsCloudStorage": 5.3 },
+  "limit": { "callaboration-recordingsCloudStorage": 5 },
+  "error": null
+}
+```
+
+The application must check `eval`. The response reports the projected amount for this denial. Reopening Carol's contract still shows **4.8 GB**. See [feature evaluation](../evaluation.md) for the decision process.
+
+</details>
+
+## Compare Dave's options
+
+1. Select **Dave** and choose **Compare pricing**. Make sure Dave is back on BASIC if you applied the group change.
+2. Use version 1.1.0 on both sides. Set A to BASIC and B to PRO. Leave add-ons empty and expected consumption at zero.
+3. Select **Differences only**. Look for changes in feature decisions as well as numeric limits.
+
+<figure style={{maxWidth: 840, margin: '1.6rem auto'}}>
+  <a href="/img/space/user-guide/space_playground.png" target="_blank" rel="noopener noreferrer" aria-label="Open full-size image in a new tab. Comparison of BASIC and PRO showing three newly available features and a recording allowance of 5 GB.">
+    <img src="/img/space/user-guide/space_playground.png" alt="Comparison of BASIC and PRO showing three newly available features and a recording allowance of 5 GB." loading="lazy" width="1314" height="1346" style={{display: 'block', width: '100%', height: 'auto', border: '1px solid var(--ifm-color-emphasis-300)', borderRadius: '8px'}} />
+  </a>
+  <figcaption style={{fontSize: '0.92rem', lineHeight: 1.55, marginTop: '0.65rem', color: 'var(--ifm-color-emphasis-800)'}}>On PRO, Dave gains cloud storage, reports and voting in meetings. The comparison leaves his real contract on BASIC.</figcaption>
+</figure>
+
+Dave needs a plan that includes storage. Carol already has it. For her, the immediate question is whether the request fits the remaining 0.2 GB. Always check the actual contract before proposing a plan change.
+
+**Next** · [Investigate alerts, usage and changes](./activity.mdx)

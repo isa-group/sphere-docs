@@ -1,0 +1,46 @@
+---
+title: "Preview a change and restore a subscription"
+sidebar_label: "Changes and history"
+sidebar_position: 6
+---
+
+Alice wants to offer PRO to a group of customers. For Dave it is an upgrade. For Erin it removes features. The preview lets Alice examine both outcomes before she commits to either.
+
+## Select the audience
+
+In **Contracts → List**, select individual rows or use a filter to define the group. For one customer, select only that row. To review everyone subscribed to a service, open the service and choose **Pricing impact**.
+
+1. Open **Bulk changes** and read the count at the top. **Selected** refers to the rows you chose. **Matching** can include other pages.
+2. Choose CallAboration. Leave **Keep version** and the automatic renewal setting unchanged. Change **Keep plan** to **PRO**.
+3. Choose **Preview impact**. Compare the plan and version on each side of the arrow. Review the notices before applying anything.
+
+<figure style={{maxWidth: 478, margin: '1.6rem auto'}}>
+  <a href="/img/space/user-guide/space_bulk.png" target="_blank" rel="noopener noreferrer" aria-label="Open full-size image in a new tab. The change preview lists three matches, two ready contracts, one exclusion and two notices.">
+    <img src="/img/space/user-guide/space_bulk.png" alt="The change preview lists three matches, two ready contracts, one exclusion and two notices." loading="lazy" width="956" height="1052" style={{display: 'block', width: '100%', height: 'auto', border: '1px solid var(--ifm-color-emphasis-300)', borderRadius: '8px'}} />
+  </a>
+  <figcaption style={{fontSize: '0.92rem', lineHeight: 1.55, marginTop: '0.65rem', color: 'var(--ifm-color-emphasis-800)'}}>Only Dave and Erin would change. The button says Apply to 2 even though the search returned three contracts.</figcaption>
+</figure>
+
+| Customer | Preview | Decision |
+| --- | --- | --- |
+| Carol | Excluded because she already has PRO | No change needed. |
+| Dave | Gains cloud storage, reports and voting in meetings | Eligible for the trial. |
+| Erin | Loses LTI integration, administrator portal, chat support, invoice payment and translated captions | Check that those losses are acceptable before continuing. |
+
+If only Dave should change, go back, narrow the selection and preview again. For a renewal-only change choose **Renewal only** and set **Auto-renewal**. For a manual version change select the release and keep the plan. A linked service can restrict which versions the contract may use.
+
+## Apply and check each result
+
+In a test organization, choose **Apply to 2** to reproduce the example. In **Change results**, inspect each customer. SPACE applies each change independently. A conflict can leave one subscription unchanged while another succeeds.
+
+Reopen each changed contract. If a record changed since the preview, read the current terms and preview only the unresolved records. Usage can change while the preview is open. An export is useful for comparison, but it cannot undo the operation.
+
+## Restore the previous subscription
+
+1. Open Dave's contract and find **History**. Identify the entry that held BASIC on 1.1.0.
+2. Choose **Review restoration**. Verify the versions, plans and add-ons for every affected service.
+3. Choose **Restore subscription**. Reopen the record and confirm BASIC. Repeat for Erin and check that BUSINESS and **two** units of extra seats have returned.
+
+Restoration creates another history entry. Current billing dates, renewal settings and recorded usage stay in place. If the services have changed or the version is unavailable, review the subscription manually. A plan trial has no automatic end date in this workflow. Schedule the follow-up separately.
+
+**Next** · [Explain a denial and compare plans](./playground.mdx)

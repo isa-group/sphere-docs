@@ -1,0 +1,181 @@
+saasName: CallAboration
+syntaxVersion: "3.1"
+version: "1.1.0"
+createdAt: 2026-01-02
+currency: USD
+features:
+  meetings:
+    valueType: BOOLEAN
+    defaultValue: true
+    type: DOMAIN
+  cloudStorage:
+    valueType: BOOLEAN
+    defaultValue: false
+    type: DOMAIN
+    render: ENABLED
+  automatedSubtitles:
+    valueType: BOOLEAN
+    defaultValue: true
+    type: AUTOMATION
+    automationType: TASK_AUTOMATION
+  reports:
+    valueType: BOOLEAN
+    defaultValue: false
+    type: INFORMATION
+  votingInMeetings:
+    valueType: BOOLEAN
+    defaultValue: false
+    type: DOMAIN
+  ltiIntegration:
+    valueType: BOOLEAN
+    defaultValue: false
+    type: INTEGRATION
+    integrationType: EXTENSION
+  administratorPortal:
+    valueType: BOOLEAN
+    defaultValue: false
+    type: MANAGEMENT
+  endToEndEncryption:
+    valueType: BOOLEAN
+    defaultValue: true
+    type: GUARANTEE
+  chatSupport:
+    valueType: BOOLEAN
+    defaultValue: false
+    type: SUPPORT
+  invoicePayment:
+    valueType: BOOLEAN
+    defaultValue: false
+    type: PAYMENT
+  translatedCaptions:
+    valueType: BOOLEAN
+    defaultValue: false
+    type: AUTOMATION
+    automationType: TASK_AUTOMATION
+  meetingPolls:
+    valueType: BOOLEAN
+    defaultValue: false
+    type: DOMAIN
+  webinars:
+    valueType: BOOLEAN
+    defaultValue: false
+    type: DOMAIN
+usageLimits:
+  maxSeatsPerMeeting:
+    valueType: NUMERIC
+    defaultValue: 100
+    unit: seat
+    type: NON_RENEWABLE
+    trackable: false
+    linkedFeatures:
+      - meetings
+  maxMeetingDuration:
+    valueType: NUMERIC
+    defaultValue: 40
+    unit: minute
+    type: NON_RENEWABLE
+    trackable: false
+    linkedFeatures:
+      - meetings
+  recordingsCloudStorage:
+    valueType: NUMERIC
+    defaultValue: 0
+    unit: GB
+    type: NON_RENEWABLE
+    trackable: true
+    linkedFeatures:
+      - cloudStorage
+plans:
+  BASIC:
+    price: 0.0
+    unit: user/month
+    features: null
+    usageLimits:
+      maxMeetingDuration:
+        value: 60
+  PRO:
+    price: 15.99
+    unit: user/month
+    features:
+      cloudStorage:
+        value: true
+      reports:
+        value: true
+      votingInMeetings:
+        value: true
+    usageLimits:
+      maxMeetingDuration:
+        value: 1800
+      recordingsCloudStorage:
+        value: 5
+  BUSINESS:
+    price: 21.99
+    unit: user/month
+    features:
+      cloudStorage:
+        value: true
+      translatedCaptions:
+        value: true
+      votingInMeetings:
+        value: true
+      reports:
+        value: true
+      ltiIntegration:
+        value: true
+      administratorPortal:
+        value: true
+      chatSupport:
+        value: true
+      invoicePayment:
+        value: true
+    usageLimits:
+      maxSeatsPerMeeting:
+        value: 300
+      maxMeetingDuration:
+        value: 1800
+      recordingsCloudStorage:
+        value: 5
+addOns:
+  extraSeats:
+    availableFor:
+      - BASIC
+      - PRO
+      - BUSINESS
+    price: 10.0
+    unit: /month
+    subscriptionConstraints:
+      minQuantity: 1
+      maxQuantity: 5
+      quantityStep: 1
+    usageLimitsExtensions:
+      maxSeatsPerMeeting:
+        value: 100
+  translatedCaptions:
+    availableFor:
+      - BASIC
+      - PRO
+    price: 5.0
+    unit: /month
+    features:
+      translatedCaptions:
+        value: true
+  webinars:
+    availableFor:
+      - PRO
+      - BUSINESS
+    price: 79.0
+    unit: /month
+    features:
+      webinars:
+        value: true
+  meetingPolls:
+    availableFor:
+      - PRO
+      - BUSINESS
+    dependsOn:
+      - webinars
+    price: 15.0
+    unit: /month
+    features:
+      meetingPolls:
+        value: true

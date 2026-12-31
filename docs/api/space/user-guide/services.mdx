@@ -1,0 +1,57 @@
+---
+title: "Register CallAboration as a service"
+sidebar_label: "Register a service"
+sidebar_position: 3
+---
+
+Open **Services → Add service** in CallAboration. Choose the source according to who should control future releases.
+
+| Source | What SPACE reads | How the next release arrives |
+| --- | --- | --- |
+| Upload YAML file | A local Pricing2Yaml document | You add the next version manually. |
+| YAML URL | A direct URL for a YAML document | You add another version manually. |
+| Link to SPHERE | A permanent pricing link | SPACE checks SPHERE under the policy you select. |
+
+## Link a SPHERE pricing
+
+1. In SPHERE, [create a pricing](../../sphere/user-guides/05-create-pricings.mdx) with [CallAboration 1.0.0](/examples/space/CallAboration-1.0.0.yml). Keep 1.1.0 unpublished until the three example contracts exist.
+2. Copy the pricing's permanent link. Use the link for the pricing itself, which stays the same when a new version is published.
+3. In SPACE select **Link to SPHERE**, paste the link and choose **Check pricing**.
+
+<figure style={{maxWidth: 478, margin: '1.6rem auto'}}>
+  <a href="/img/space/user-guide/space_add_service.png" target="_blank" rel="noopener noreferrer" aria-label="Open full-size image in a new tab. The Add service dialog offers a YAML file, a YAML URL and a permanent SPHERE link.">
+    <img src="/img/space/user-guide/space_add_service.png" alt="The Add service dialog offers a YAML file, a YAML URL and a permanent SPHERE link." loading="lazy" width="956" height="812" style={{display: 'block', width: '100%', height: 'auto', border: '1px solid var(--ifm-color-emphasis-300)', borderRadius: '8px'}} />
+  </a>
+  <figcaption style={{fontSize: '0.92rem', lineHeight: 1.55, marginTop: '0.65rem', color: 'var(--ifm-color-emphasis-800)'}}>Choose the source before entering the address. A direct YAML URL creates a manual service.</figcaption>
+</figure>
+
+After the link check completes, verify the discovered pricing name and versions. For private access, supply a SPHERE API key with permission to read the pricing and check the link again. A SPACE organization key cannot grant access to SPHERE.
+
+For Alice's example choose **Latest accessible version**, **All contracts** and **Every minute**. Review the target and choose **Link service**. With only the first release available, the initial target should be **1.0.0**.
+
+<figure style={{maxWidth: 478, margin: '1.6rem auto'}}>
+  <a href="/img/space/user-guide/space_policies.png" target="_blank" rel="noopener noreferrer" aria-label="Open full-size image in a new tab. The policy form selects the latest accessible version, all contracts and one-minute checks.">
+    <img src="/img/space/user-guide/space_policies.png" alt="The policy form selects the latest accessible version, all contracts and one-minute checks." loading="lazy" width="956" height="1164" style={{display: 'block', width: '100%', height: 'auto', border: '1px solid var(--ifm-color-emphasis-300)', borderRadius: '8px'}} />
+  </a>
+  <figcaption style={{fontSize: '0.92rem', lineHeight: 1.55, marginTop: '0.65rem', color: 'var(--ifm-color-emphasis-800)'}}>This example of the form was captured after 1.1.0 became available. Your first check should still show 1.0.0.</figcaption>
+</figure>
+
+:::caution Before choosing All contracts
+A release that removes a plan or invalidates an add-on can replace a subscription. Read [the four policies and the fallback rules](./versions.mdx) before connecting a service with real customers.
+:::
+
+## Register a manual service instead
+
+Choose **Upload YAML file** and select the first file, or choose **YAML URL** and provide a direct HTTPS address reachable by SPACE. Choose **Add service**. Open the resulting record and check that version 1.0.0 is active.
+
+Use one source for CallAboration in this organization. To try both paths side by side, create a separate test organization. Adding another service with the same name can conflict with an existing record or reactivate a disabled service.
+
+## If the link check fails
+
+- **No accessible version**. Check visibility in SPHERE and the credential used by SPACE. Your browser session may have wider access.
+- **Wrong host or an unreachable address**. Check the configured SPHERE origin and API address with the instance administrator.
+- **Syntax upgrade requested**. Review the proposed Pricing2Yaml conversion before accepting. Keep the original document for comparison.
+
+Open the service again and verify the active or applied version before creating contracts.
+
+**Next** · [Create and inspect customer contracts](./contracts.mdx)

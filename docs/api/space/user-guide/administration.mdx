@@ -1,0 +1,49 @@
+---
+title: "Manage accounts and retire resources"
+sidebar_label: "Administration and cleanup"
+sidebar_position: 10
+---
+
+Choose the action that matches what should stop. Removing Bob from a team, ending a customer contract and disabling CallAboration have different effects.
+
+## Manage platform accounts
+
+Instance administrators can open **Users**. In local account mode, choose **Add user**, provide the account details and select the platform role. Give a teammate a regular user account, then assign the appropriate role in **Members**. A platform administrator can act across organizations.
+
+Use the account row to review memberships and platform role. For local accounts, use **Change password** when appropriate. With external identity, manage credentials through the configured provider. If you need an application credential, issue a scoped organization key instead of copying a person's API key from the account list.
+
+Before choosing **Delete user**, review every organization that person owns. SPACE may reassign ownership or remove an organization with no eligible successor. Keep at least one platform administrator. When the person only needs to leave one team, use **Members → Remove member** instead.
+
+## Transfer ownership
+
+1. In the organization that will change hands, add the successor as a member.
+2. Open **Organization settings → Transfer ownership**. Select the **New owner**.
+3. Check the organization name and both identities. Choose **Confirm transfer**. The former owner becomes an administrator.
+4. Verify the new owner in **Members** and review application keys separately.
+
+The default organization cannot be transferred or deleted. If the transfer control is unavailable, check the organization type, your role and whether another member is eligible.
+
+## Choose a retirement action
+
+| Goal | Action | What to verify |
+| --- | --- | --- |
+| Stop using a credential | Delete that API key after rotating it | Other components still authenticate. |
+| End automatic renewal | Select the contract in **Bulk changes**, choose **Renewal only** and turn automatic renewal off | The current period and intended end date remain correct. |
+| Stop offering a version | Change the version for new contracts or archive the version | Archiving can move existing customers. Check the fallback first. |
+| Suspend an entire product | **Disable service** | Features become unavailable across contracts. Usage and billing dates remain. |
+| Delete one customer's contract | Use the authorized API operation below | All services on that customer contract are affected. |
+| Remove a disposable organization | In the administrator's **Organizations** directory open **Manage organization → Delete organization** | Confirm the organization is disposable and has no remaining consumers. |
+
+### Delete a contract deliberately
+
+Use the [OpenAPI specification](../space-api.mdx) to review `GET /api/v1/contracts/{userId}` with the correct organization key. Check every subscribed service. If only one subscription should change, use a novation instead. For a complete removal, the direct `DELETE /api/v1/contracts/{userId}` operation requires an **All** key. Verify the customer has disappeared from the list in that organization.
+
+:::danger Organization deletion
+Deleting an organization removes its services, contracts, memberships and keys. Export the records you need, preserve pricing sources and disconnect applications first. A contract export alone cannot reconstruct an organization.
+:::
+
+## Monitor the instance
+
+Use **Organizations** to compare organization activity over the same period. Use **Monitoring** for instance traffic and completed evaluations. API requests and feature decisions measure different things. One request can evaluate several features. A newly created organization may lack a complete comparison period.
+
+For customer-level investigation, return to [Activity](./activity.mdx). For a new walkthrough, start with [the example files](./start-here.mdx).

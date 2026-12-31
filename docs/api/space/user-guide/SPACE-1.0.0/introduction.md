@@ -5,9 +5,8 @@ custom_edit_url: null
 
 # Introduction
 
-:::warning
-This documentation only applies to **SPACE versions 1.0.0 and later**.
-If you are using **SPACE 0.3.0 or earlier**, please refer to the [SPACE < 1.0.0 User Guide](../SPACE-0.3.0/introduction.md) instead.
+:::info Archived console
+These instructions illustrate an earlier SPACE interface. See the [current SPACE user guide](../start-here.mdx) for the CallAboration walkthrough.
 :::
 
 Welcome to the **SPACE User Guides** section.  

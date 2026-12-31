@@ -1,0 +1,42 @@
+---
+title: "Investigate alerts, usage and changes"
+sidebar_label: "Activity and audit"
+sidebar_position: 8
+---
+
+Alice wants to find customers close to a quota before they report a problem. Open **Activity** in the CallAboration organization. Start with a current alert, then use the usage totals and audit entries to establish what happened.
+
+## Triage notifications
+
+<figure style={{maxWidth: 840, margin: '1.6rem auto'}}>
+  <a href="/img/space/user-guide/space_activity.png" target="_blank" rel="noopener noreferrer" aria-label="Open full-size image in a new tab. The Notifications view flags Carol's recording storage at 4.8 GB out of 5 GB.">
+    <img src="/img/space/user-guide/space_activity.png" alt="The Notifications view flags Carol's recording storage at 4.8 GB out of 5 GB." loading="lazy" width="1832" height="410" style={{display: 'block', width: '100%', height: 'auto', border: '1px solid var(--ifm-color-emphasis-300)', borderRadius: '8px'}} />
+  </a>
+  <figcaption style={{fontSize: '0.92rem', lineHeight: 1.55, marginTop: '0.65rem', color: 'var(--ifm-color-emphasis-800)'}}>Carol has used 96% of her allowance. The alert can appear while smaller requests still succeed.</figcaption>
+</figure>
+
+| Alert | What to inspect | Next action |
+| --- | --- | --- |
+| Usage ≥ 75% | Customer, feature, amount used and limit | Open the contract and simulate the next expected request. |
+| Upcoming end date | Contracts ending within seven days without automatic renewal | Confirm the agreed renewal terms before changing anything. |
+| Synchronization problem | Target, applied version and last error | Check SPHERE access and subscription compatibility, then retry synchronization. |
+
+After resolving an issue, check the underlying contract or service first. Notifications can take time to reflect a change.
+
+## Read the Usage view
+
+Select **Usage** and review the daily totals and breakdown by feature. Both allowed and denied evaluations count. A simulation or pricing comparison does not create an evaluation. A feature evaluated offline from a token does not contact SPACE.
+
+For Carol, the 4.8 GB API request supplies one allowed decision. If you also sent the 0.5 GB request to the API, you should find a denial for the same feature. If you only simulated that second request, do not expect a second API decision.
+
+## Trace a change in Audit
+
+Open **Audit** with management access. Locate the operation, its time and the actor. Distinguish an action by Alice from an application using an organization key. Compare the time with the customer's **History** and the service's last synchronization.
+
+For example, if Dave still has 40 minutes, check his contract version before investigating the rule. If the service has applied 1.1.0 but Dave remains on 1.0.0, look for a **New contracts only** policy. If the release is still pending, inspect the synchronization status instead.
+
+## What to include in a support request
+
+Record the organization, customer ID, service name, pricing version, feature ID, time with time zone, expected amount and observed decision. Include the relevant rule mode and the most recent change. Remove credentials and unrelated customer data from logs or exports.
+
+**Next** · [Give applications access to SPACE](./keys.mdx)

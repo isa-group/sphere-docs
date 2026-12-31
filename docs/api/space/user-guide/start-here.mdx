@@ -1,0 +1,52 @@
+---
+title: "SPACE user guide"
+sidebar_label: "Start here"
+sidebar_position: 1
+---
+
+Dave has a BASIC subscription to CallAboration. His meetings end after 40 minutes. Alice has published a 60-minute allowance for BASIC. **Does Dave get the extra time?** The answer depends on the version attached to his contract.
+
+This guide follows Alice and Bob as they roll out a pricing change, review its effect on three customers and investigate a denied request. You can follow the example in a test organization or go directly to the task you need.
+
+## Choose a task
+
+| I want to… | Open |
+| --- | --- |
+| Start a local instance or join a team | [Sign in and set up an organization](./workspace.mdx) |
+| Choose between a file, a URL and a SPHERE link | [Register a service](./services.mdx) |
+| Create Dave's contract and reproduce the example data | [Create and inspect contracts](./contracts.mdx) |
+| Decide which customers receive a release | [Roll out a pricing version](./versions.mdx) |
+| Change a group of subscriptions or undo a change | [Preview and restore changes](./changes.mdx) |
+| Explain a denial or compare plans | [Use the Playground](./playground.mdx) |
+| Find customers near a limit and investigate changes | [Monitor activity](./activity.mdx) |
+| Authorize a backend or rotate a credential | [Manage API keys](./keys.mdx) |
+| Manage accounts, transfer ownership or retire resources | [Administration and cleanup](./administration.mdx) |
+
+## The example at a glance
+
+Alice owns the **CallAboration** organization in SPACE. Bob is a teammate who checks access. Carol, Dave and Erin are customers of the conferencing application. They do not need SPACE accounts.
+
+| Customer | Plan | Add-ons | Question to answer |
+| --- | --- | --- | --- |
+| Dave | BASIC | None | Which meeting limit applies after a release? |
+| Carol | PRO | Webinars and meeting polls | Why is a recording refused when storage is included? |
+| Erin | BUSINESS | Two units of extra seats | Which features would she lose on PRO? |
+
+A **service** represents the product. Each **pricing version** defines plans, features, limits and add-ons. A customer's **contract** records the version, plan and add-on quantities for each subscribed service. Two customers on BASIC can therefore have different meeting limits.
+
+## Files for the walkthrough
+
+Download both Pricing2Yaml files. Start with **1.0.0** and keep the second file for the rollout. The version numbers below belong to CallAboration.
+
+| Download | BASIC meeting duration | PRO recording storage |
+| --- | --- | --- |
+| [CallAboration 1.0.0](/examples/space/CallAboration-1.0.0.yml) | 40 minutes, inherited | 5 GB |
+| [CallAboration 1.1.0](/examples/space/CallAboration-1.1.0.yml) | 60 minutes, explicitly set | 5 GB |
+
+For the full walkthrough, publish the first file in a test SPHERE workspace and link it to SPACE. If you only have SPACE, use the manual upload path. Both paths let you inspect contracts and simulate access. Only the linked path applies a synchronization policy.
+
+:::info About these screens
+The screenshots show the SPACE 1.11 console, which also applies to SPACE 2.0. Open a figure to read it at full size. For the change to event authentication, see [Migrating to SPACE 2.0](../migrating-to-space-2.mdx).
+:::
+
+**Next** · [Sign in and set up an organization](./workspace.mdx)
